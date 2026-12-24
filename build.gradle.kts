@@ -17,8 +17,10 @@ val moduleId by extra("onyxzygisk")
 val moduleName by extra("OnyxZygisk")
 // Keep release archives distinguishable from earlier hot-plug builds so
 // root-manager/WebView caches cannot accidentally reuse an older binary.
-val verName by extra("v1.09")
-val verCode by extra(gitCommitCount + 3)
+// Fork build: the suffix and the +1000 keep this zip distinguishable from
+// (and newer than) upstream v1.09 in a root manager's version comparison.
+val verName by extra("v1.09-magisk1")
+val verCode by extra(gitCommitCount + 1000)
 val commitHash by extra(gitCommitHash)
 val minAPatchVersion by extra(10762)
 val minKsuVersion by extra(10940)
