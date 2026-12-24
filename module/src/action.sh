@@ -37,6 +37,14 @@ else
     done
 fi
 
+printf '├─ Log\n'
+if [ -s "@WORK_DIRECTORY@/onyxzygisk.log" ]; then
+  print_row "File" "@WORK_DIRECTORY@/onyxzygisk.log"
+  tail -n 12 "@WORK_DIRECTORY@/onyxzygisk.log" | sed 's/^/│  /'
+else
+  print_row "File" "no log yet - reboot once with the module enabled"
+fi
+
 printf '├─ WebUI\n'
 print_row "WebUI" "Open from your root manager or MMRL"
 print_row "Path" "/data/adb/modules/onyxzygisk/webroot"
