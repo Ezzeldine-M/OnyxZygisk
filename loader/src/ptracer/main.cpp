@@ -166,10 +166,24 @@ static int handle_trace(int argc, char **argv) {
     }
 
     if (!trace_zygote(pid)) {
+        // Do NOT kill zygote here. Killing it makes init respawn app_process,
+        // the monitor catches the fresh zygote, the injection fails the same
+        // way, and the device sits in a boot loop that Magisk's own boot-loop
+        // protection cannot break (magiskd never reaches boot-completed to
+        // write its counter). A failed injection now leaves zygote running
+        // without the runtime: the phone boots, Zygisk modules stay inactive,
+        // and this line in logcat and in /data/adb/onyxzygisk/onyxzygisk.log
+        // says why.
         fprintf(stderr,
-                "error: failed to trace zygote, killing process %d to prevent system instability\n",
+                "error: failed to trace zygote (pid %d); leaving it running without the "
+                "runtime instead of killing it\n",
                 pid);
-        kill(pid, SIGKILL);
+        LOGE("injection failed for zygote pid %d; leaving zygote alive un-injected (no kill, no loop)",
+             pid);
+        // The monitor froze this zygote with SIGSTOP before the hand-over, and
+        // a failed attach may leave it stopped. SIGCONT is a no-op when it is
+        // already running.
+        kill(pid, SIGCONT);
         return EXIT_FAILURE;
     }
 
