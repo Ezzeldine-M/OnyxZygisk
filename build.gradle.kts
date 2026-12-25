@@ -19,7 +19,7 @@ val moduleName by extra("OnyxZygisk")
 // root-manager/WebView caches cannot accidentally reuse an older binary.
 // Fork build: the suffix and the +1000 keep this zip distinguishable from
 // (and newer than) upstream v1.09 in a root manager's version comparison.
-val verName by extra("v1.09-magisk1")
+val verName by extra("v1.09-magisk2")
 val verCode by extra(gitCommitCount + 1000)
 val commitHash by extra(gitCommitHash)
 val minAPatchVersion by extra(10762)
