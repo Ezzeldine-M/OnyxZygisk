@@ -34,12 +34,12 @@ fi
 # zygisk-init.sh increments a counter once per kernel boot.  Reset it as soon
 # as Android reports boot completion.  The old unconditional 120-second delay
 # falsely counted perfectly healthy boots when the user applied another
-# hot-plug change shortly after reaching the launcher.  The window is now 10
-# minutes: a slow boot on a custom kernel must never count as a failed one,
-# because three of those latch injection off for good.
+# hot-plug change shortly after reaching the launcher.  The window is five
+# minutes: long enough for a slow boot on a custom kernel, short enough that a
+# real loop latches injection off within three boots instead of thirty minutes.
 (
   waited=0
-  while [ "$(getprop sys.boot_completed 2>/dev/null)" != "1" ] && [ "$waited" -lt 600 ]; do
+  while [ "$(getprop sys.boot_completed 2>/dev/null)" != "1" ] && [ "$waited" -lt 300 ]; do
     sleep 2
     waited=$((waited + 2))
   done
@@ -69,11 +69,9 @@ else
   onyx_log "no 'magisk' in PATH: skipping the classic-module service mirror"
 fi
 
-# ── Late-start recovery ───────────────────────────────────────────────────────
-# post-fs-data is the only start point in the original module. When it does not
-# run (module enabled mid-boot, a root manager that skipped the stage, an
-# earlier failure) the runtime stays dead until the next reboot with no hint
-# why. The bootstrap below checks for a live monitor first and returns without
-# touching a running session, so this is free when everything already worked.
-onyx_log "late-start check: entering the shared bootstrap (it starts the monitor only when none is running)"
-. "$MODDIR/zygisk-init.sh"
+# The monitor has exactly one start path: post-fs-data.sh. An earlier revision
+# of this fork also re-entered the bootstrap here at late start; that is gone on
+# purpose. A second entry point means a second monitor (or a second daemon) can
+# appear after boot, and a zygote runtime that starts twice is exactly how a
+# working device turns into a boot loop.
+onyx_log "late-start done; the monitor is started only from post-fs-data.sh"
