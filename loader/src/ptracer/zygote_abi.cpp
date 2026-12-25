@@ -42,33 +42,26 @@ bool ZygoteAbiManager::is_in_crash_loop() {
     struct timespec now{};
     clock_gettime(CLOCK_MONOTONIC, &now);
 
-    // Only count when the *previous* zygote generation had been injected
-    // but the new one is starting anyway — i.e. the previous zygote died.
-    // init normally only re-forks app_process after a zygote crash or a
-    // deliberate system_server restart (hot-plug). The injection-success
-    // flag is the precise signal: if it was set, the prior zygote reached
-    // a running state, so this new fork is either a crash restart or an
-    // intentional restart. If it was *not* set, the prior attempt did not
-    // even complete injection, and we already counted that failure on the
-    // previous call — do not double-count the same non-start here.
-    bool previous_was_running = status_.zygote_injected;
-    // ensure_daemon_created() below clears zygote_injected for the new
-    // generation; capture the value before that happens.
-    bool count_this_time = previous_was_running;
-
-    if (count_this_time) {
-        if (now.tv_sec - counter.last_start_time.tv_sec <
-            ZygoteAbiManager::CRASH_LOOP_WINDOW_SECONDS) {
-            counter.count++;
-        } else {
-            counter.count = 1;
-        }
-        counter.last_start_time = now;
+    // Count *consecutive attempts that did not end in a working zygote*, not
+    // restarts inside a time window. The old windowed counter could never trip
+    // on the failure that matters here: when injection keeps failing, each
+    // zygote respawn takes longer than the window, the count resets, and the
+    // device stays on the boot screen forever. `zygote_injected` is the only
+    // success signal (notify_injected sets it and zeroes the counter), so an
+    // attempt that starts while it is clear is a retry after a failure.
+    if (status_.zygote_injected) {
+        // The previous attempt produced a working zygote; this is a new
+        // generation (system_server restart, hot-plug) and starts a new series.
+        counter.count = 1;
+    } else {
+        counter.count++;
     }
+    counter.last_start_time = now;
 
-    if (counter.count >= ZygoteAbiManager::CRASH_LOOP_RETRY_COUNT) {
-        LOGE("detected zygote crash loop: %d restarts within %d seconds",
-             counter.count, ZygoteAbiManager::CRASH_LOOP_WINDOW_SECONDS);
+    if (counter.count > ZygoteAbiManager::CRASH_LOOP_RETRY_COUNT) {
+        LOGE("giving up after %d injection attempts with no working zygote; "
+             "leaving zygote un-injected so the device can finish booting",
+             counter.count - 1);
         return true;
     }
     return false;
