@@ -1,10 +1,10 @@
-## 1.0 - Ezz Zygisk
+## 1.0 - Ezzeldine Zygisk
 
 First release under this fork's own name, module id and update channel. Based on
 OnyxZygisk v1.09 and aimed at one device: Samsung SM-A235F, Android 14, Magisk
 31.1 with Magisk's built-in Zygisk disabled, arm64, SELinux enforcing.
 
-*   **Renamed to Ezz Zygisk.** Module id `ezzzygisk`, working directory
+*   **Renamed to Ezzeldine Zygisk.** Module id `ezzzygisk`, working directory
     `/data/adb/ezzzygisk`, log `/data/adb/ezzzygisk/ezzzygisk.log`, logcat tag
     `EzzZygisk`. It installs as a new module next to `onyxzygisk`, not as an
     upgrade, so the old module has to be removed by hand.
