@@ -88,5 +88,5 @@
 	<string name="settings_mount_mode_global">グローバル</string>
 	<string name="settings_about_section">このモジュールについて</string>
 	<string name="settings_authors">作者</string>
-	<string name="settings_about_text">ptrace ベースの Zygisk 実装で、FN（Functional Node）モジュールに対応しています。NeoZygisk のフォークです。</string>
+	<string name="settings_about_text">ptrace ベースの Zygisk 実装で、FN（Functional Node）モジュールに対応しています。OnyxZygisk のフォークです。</string>
 </resources>
