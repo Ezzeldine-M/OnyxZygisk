@@ -1,3 +1,34 @@
+## v1.09-magisk3 - The injection actually reaches zygote
+
+*   **The module applies its own SELinux rules again.** Magisk 31.x stopped
+    applying a module's `sepolicy.rule`: magiskinit reads only
+    `/data/adb/preinit/sepolicy.rule`, at pre-init, and magiskd no longer loads
+    per-module rules. Without those rules zygote cannot traverse `/data/adb`
+    (AOSP labels it `adb_data_file` and grants zygote no search there), so the
+    injected loader could not open `/data/adb/onyxzygisk/lib64/libzygisk.so` and
+    the injection ended in `remote openat(...) failed: -13` immediately after the
+    entry point had been intercepted. `post-fs-data.sh` now runs
+    `magiskpolicy --live --apply` on `sepolicy.rule` before the monitor starts,
+    which is before the fresh zygote the monitor creates. KernelSU and APatch
+    managers apply module rules themselves, so the call is Magisk only.
+*   The version code follows the commit count, so this build reports a higher
+    `versionCode` than v1.09-magisk2 and is offered as an update over it.
+
+## v1.09-magisk2 - A failed injection no longer takes the phone with it
+
+*   **A failed injection leaves zygote running.** The tracer used to `kill(pid,
+    SIGKILL)` a zygote it could not inject into. init respawns it, the monitor
+    catches the fresh one, that fails the same way, and the device sat in a loop
+    that Magisk's own boot-loop protection could never break, because magiskd
+    never reached boot-completed to count it. It now logs the failure, sends
+    `SIGCONT` and exits non-zero.
+*   **The zygote crash-loop counter gives up.** `zygote_abi.cpp` counts
+    consecutive attempts that never set `zygote_injected` and stops after five
+    instead of restarting zygote forever.
+*   **One start path.** `service.sh` no longer retries a late start on top of the
+    monitor `post-fs-data.sh` already started, and the boot-health window went
+    from 600s to 300s.
+
 ## v1.09-magisk1 - Magisk startup diagnostics fork
 
 Fork of v1.09 aimed at one device: Samsung SM-A235F, Android 14, Magisk 31.1 with
