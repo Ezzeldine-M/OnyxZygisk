@@ -196,7 +196,7 @@ export function SettingsView({
 						<span className="text-onx-caption text-onx-muted">
 							{tr(
 								"settings_about_text",
-								"A Zygisk implementation via ptrace, with FN (Functional Node) modules. A fork of NeoZygisk.",
+								"A Zygisk implementation via ptrace, with FN (Functional Node) modules. A fork of OnyxZygisk.",
 							)}
 						</span>
 					</div>
