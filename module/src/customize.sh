@@ -19,7 +19,7 @@ if [ "$BOOTMODE" ] && [ "$APATCH" ]; then
   if [ "$(which magisk)" ]; then
     ui_print "*********************************************************"
     ui_print "! Multiple root implementation is NOT supported!"
-    ui_print "! Please uninstall Magisk before installing Ezz Zygisk"
+    ui_print "! Please uninstall Magisk before installing Ezzeldine Zygisk"
     abort    "*********************************************************"
   fi
 elif [ "$BOOTMODE" ] && [ "$KSU" ]; then
@@ -45,7 +45,7 @@ elif [ "$BOOTMODE" ] && [ "$KSU" ]; then
   if [ "$(which magisk)" ]; then
     ui_print "*********************************************************"
     ui_print "! Multiple root implementation is NOT supported!"
-    ui_print "! Please uninstall Magisk before installing Ezz Zygisk"
+    ui_print "! Please uninstall Magisk before installing Ezzeldine Zygisk"
     abort    "*********************************************************"
   fi
 elif [ "$BOOTMODE" ] && [ "$MAGISK_VER_CODE" ]; then
@@ -64,7 +64,7 @@ else
 fi
 
 VERSION=$(grep_prop version "${TMPDIR}/module.prop")
-ui_print "- Installing Ezz Zygisk $VERSION"
+ui_print "- Installing Ezzeldine Zygisk $VERSION"
 
 # Installing/updating the module is an explicit request to retry injection.
 # Clear a previously latched boot-loop recovery state; otherwise the new

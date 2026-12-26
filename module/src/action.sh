@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # ==============================================================================
-# Ezz Zygisk · Module action
+# Ezzeldine Zygisk · Module action
 #
 # Presents the installed metadata and live monitor state as a compact status
 # card. The monitor file intentionally contains both `key=value` metadata and
@@ -19,7 +19,7 @@ print_row() {
   printf '│  %-10s %s\n' "$1" "$2"
 }
 
-printf '\n╭─ 🧬 Ezz Zygisk · Runtime Overview\n'
+printf '\n╭─ 🧬 Ezzeldine Zygisk · Runtime Overview\n'
 printf '├─ Module\n'
 print_row "Name" "$(read_prop name)"
 print_row "Version" "$(read_prop version)"
