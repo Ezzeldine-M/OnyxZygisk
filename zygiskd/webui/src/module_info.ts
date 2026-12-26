@@ -15,7 +15,7 @@ export const MODULE_NAME = "Ezzeldine Zygisk";
  * one. These are the strings the module credits carry, and they read the same
  * in every locale.
  */
-export const MODULE_AUTHORS = ["Sai", "Matsuzaka Yuki"] as const;
+export const MODULE_AUTHORS = ["Ezzeldine"] as const;
 
 /** Where the daemon keeps its runtime state. Mirrors docs/WEBUI.md. */
 export const WORKDIR = "/data/adb/ezzzygisk";
