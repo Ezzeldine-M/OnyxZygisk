@@ -13,7 +13,7 @@ fun String.execute(currentWorkingDir: File = file("./")): String =
 val gitCommitHash = "git rev-parse --verify --short HEAD".execute()
 
 val moduleId by extra("ezzzygisk")
-val moduleName by extra("Ezz Zygisk")
+val moduleName by extra("Ezzeldine Zygisk")
 // The Magisk app compares versionCode and never the version string, so the code
 // is derived from the version name: MAJOR*10000 + MINOR*100 + PATCH.
 // 1.0 = 10000, 1.0.1 = 10001, 1.1 = 10100. The release workflow passes both
