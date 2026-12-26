@@ -18,7 +18,7 @@ test.describe("status", () => {
 		// The app bar names the module, not the page: the navigation bar already
 		// marks which page is current.
 		await expect(
-			page.locator("header").getByRole("heading", { name: "OnyxZygisk" }),
+			page.locator("header").getByRole("heading", { name: "Ezzeldine Zygisk" }),
 		).toBeVisible();
 	});
 
@@ -48,7 +48,7 @@ test.describe("status", () => {
 
 	test("renders the work directory in a monospace face", async ({ page }) => {
 		await page.goto("/");
-		const cell = main(page).getByText("/data/adb/onyxzygisk", { exact: true });
+		const cell = main(page).getByText("/data/adb/ezzzygisk", { exact: true });
 		const family = await cell.evaluate(
 			(node) => getComputedStyle(node).fontFamily,
 		);
@@ -176,7 +176,7 @@ test.describe("logs", () => {
 		await page.goto("/");
 		await gotoPage(page, "Logs");
 		await expect(main(page).getByTestId("log-panel")).toContainText(
-			"Welcome to OnyxZygisk",
+			"Welcome to Ezzeldine Zygisk",
 		);
 	});
 
@@ -190,7 +190,7 @@ test.describe("logs", () => {
 			.getByRole("searchbox", { name: "Filter" })
 			.fill("prop_shield");
 		await expect(panel).toContainText("prop_shield");
-		await expect(panel).not.toContainText("Welcome to OnyxZygisk");
+		await expect(panel).not.toContainText("Welcome to Ezzeldine Zygisk");
 	});
 
 	test("marks the error level by weight, never by hue", async ({ page }) => {
@@ -286,7 +286,7 @@ test.describe("settings", () => {
 		await gotoPage(page, "Settings");
 		await expect(main(page).getByText("Authors")).toBeVisible();
 		await expect(
-			main(page).getByText("Sai · Matsuzaka Yuki", { exact: true }),
+			main(page).getByText("Ezzeldine", { exact: true }),
 		).toBeVisible();
 	});
 
