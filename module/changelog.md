@@ -1,68 +1,42 @@
-## v1.09-magisk3 - The injection actually reaches zygote
+## 1.0 - Ezz Zygisk
 
+First release under this fork's own name, module id and update channel. Based on
+OnyxZygisk v1.09 and aimed at one device: Samsung SM-A235F, Android 14, Magisk
+31.1 with Magisk's built-in Zygisk disabled, arm64, SELinux enforcing.
+
+*   **Renamed to Ezz Zygisk.** Module id `ezzzygisk`, working directory
+    `/data/adb/ezzzygisk`, log `/data/adb/ezzzygisk/ezzzygisk.log`, logcat tag
+    `EzzZygisk`. It installs as a new module next to `onyxzygisk`, not as an
+    upgrade, so the old module has to be removed by hand.
+*   **Version 1.0 is versionCode 10000.** The code is derived from the version
+    name (MAJOR*10000 + MINOR*100 + PATCH) because the Magisk app compares
+    versionCode and never the version string.
+*   **Updates come from this fork only.** `module.prop` points `updateJson` at
+    `update.json` in this repository: a committed file that always exists, so an
+    empty releases tab cannot break the check, and nothing points at the upstream
+    project. The release workflow rewrites it whenever it publishes a release.
 *   **The module applies its own SELinux rules again.** Magisk 31.x stopped
     applying a module's `sepolicy.rule`: magiskinit reads only
     `/data/adb/preinit/sepolicy.rule`, at pre-init, and magiskd no longer loads
-    per-module rules. Without those rules zygote cannot traverse `/data/adb`
-    (AOSP labels it `adb_data_file` and grants zygote no search there), so the
-    injected loader could not open `/data/adb/onyxzygisk/lib64/libzygisk.so` and
-    the injection ended in `remote openat(...) failed: -13` immediately after the
-    entry point had been intercepted. `post-fs-data.sh` now runs
+    per-module rules. Without them zygote cannot traverse `/data/adb` (AOSP
+    labels it `adb_data_file` and grants zygote no search there), so the injected
+    loader could not open `/data/adb/ezzzygisk/lib64/libzygisk.so` and the
+    injection ended in `remote openat(...) failed: -13` right after the entry
+    point had been intercepted. `post-fs-data.sh` now runs
     `magiskpolicy --live --apply` on `sepolicy.rule` before the monitor starts,
     which is before the fresh zygote the monitor creates. KernelSU and APatch
     managers apply module rules themselves, so the call is Magisk only.
-*   The version code follows the commit count, so this build reports a higher
-    `versionCode` than v1.09-magisk2 and is offered as an update over it.
-
-## v1.09-magisk2 - A failed injection no longer takes the phone with it
-
-*   **A failed injection leaves zygote running.** The tracer used to `kill(pid,
-    SIGKILL)` a zygote it could not inject into. init respawns it, the monitor
-    catches the fresh one, that fails the same way, and the device sat in a loop
-    that Magisk's own boot-loop protection could never break, because magiskd
-    never reached boot-completed to count it. It now logs the failure, sends
-    `SIGCONT` and exits non-zero.
-*   **The zygote crash-loop counter gives up.** `zygote_abi.cpp` counts
-    consecutive attempts that never set `zygote_injected` and stops after five
-    instead of restarting zygote forever.
-*   **One start path.** `service.sh` no longer retries a late start on top of the
-    monitor `post-fs-data.sh` already started, and the boot-health window went
-    from 600s to 300s.
-
-## v1.09-magisk1 - Magisk startup diagnostics fork
-
-Fork of v1.09 aimed at one device: Samsung SM-A235F, Android 14, Magisk 31.1 with
-Magisk's built-in Zygisk disabled, arm64, SELinux enforcing.
-
-*   **The startup chain now says what it did.** `post-fs-data.sh`, `service.sh` and
-    `zygisk-init.sh` append every decision to `/data/adb/onyxzygisk/onyxzygisk.log`
-    and to logcat under the tag `OnyxZygisk`: the environment they were given, the
-    guard result, the monitor binary they picked, its pid, and its exit status if it
-    died. Before this, a module that exited at the guard, a missing binary and a
-    monitor that crashed on exec were indistinguishable from the outside.
-*   **The monitor's own output is captured.** It is started with stdout and stderr
-    appended to that log, and its liveness is checked one second later instead of
-    being assumed.
-*   **The Zygisk guard tests the value.** `[ "$ZYGISK_ENABLED" ]` became
-    `[ "$ZYGISK_ENABLED" = "1" ]`, so a stray `0`/`false` in the environment can no
-    longer switch the whole runtime off without a word.
-*   **Late-start recovery.** `service.sh` enters the same bootstrap after boot. When
-    no monitor is alive it starts one; when one is alive it returns without touching
-    the live session (no socket deletion, no library re-copy).
-*   **The boot-loop fail-safe is visible.** A latched `injection_disabled` is logged
-    with the command that clears it, and the health window grew from 180s to 600s so
-    a slow boot on a custom kernel is no longer counted as a failed one.
-*   **The WebUI reads the log file.** The Logs tab now tails
-    `/data/adb/onyxzygisk/onyxzygisk.log` first and falls back to logcat restricted to
-    the tags the runtime actually uses (`zygisk-core64`, `zygiskd64`,
-    `zygisk-ptrace64`, `OnyxZygisk`, `zygisk-sh`). The previous filter asked logcat
-    for `zygiskd:* zygisk-sh:*`, which never matched the daemon or the monitor, and
-    that is why the tab reported "read logs failed" instead of a log.
-*   **The module action prints the log tail**, so the diagnostics are reachable from
-    the root manager without opening the WebUI.
-*   Added `.github/workflows/build-module.yml`, which builds the flashable zip and
-    verifies its structure, its shell syntax and its per-ABI binaries without a
-    device.
+*   **A failed injection no longer takes the phone with it.** The tracer used to
+    `kill(pid, SIGKILL)` a zygote it could not inject into; init respawns it, the
+    monitor catches the fresh one, that fails the same way, and the device sat in
+    a loop Magisk's boot-loop protection could never break. It now logs the
+    failure, sends `SIGCONT` and exits non-zero, and the zygote crash-loop
+    counter gives up after five attempts instead of restarting forever.
+*   **Startup is observable.** `post-fs-data.sh`, `service.sh` and
+    `zygisk-init.sh` append every decision to the module log and to logcat under
+    `EzzZygisk`, the monitor's own stdout and stderr land in that log, and the
+    WebUI Logs tab reads it first before falling back to logcat on the tags the
+    runtime actually uses.
 
 ## v1.09 - WebUI rebuilt on React, and a versionCode that finally moves
 
