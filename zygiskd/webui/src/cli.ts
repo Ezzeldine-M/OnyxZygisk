@@ -10,15 +10,15 @@ import {
 } from "./cli_parse";
 import { WORKDIR } from "./module_info";
 
-const MODDIR = "/data/adb/modules/onyxzygisk";
-const STAGED_MODDIR = "/data/adb/modules_update/onyxzygisk";
+const MODDIR = "/data/adb/modules/ezzzygisk";
+const STAGED_MODDIR = "/data/adb/modules_update/ezzzygisk";
 
 /**
  * The module's own log file. post-fs-data.sh, service.sh and zygisk-init.sh
  * append every startup decision here and the monitor's stdout/stderr land in it
  * too, so this is the one record that exists on every root manager.
  */
-const LOG_FILE = `${WORKDIR}/onyxzygisk.log`;
+const LOG_FILE = `${WORKDIR}/ezzzygisk.log`;
 
 /**
  * Tags the runtime actually logs under. The monitor uses zygisk-core64/32
@@ -34,7 +34,7 @@ const LOG_TAGS = [
 	"zygiskd32",
 	"zygisk-ptrace64",
 	"zygisk-ptrace32",
-	"OnyxZygisk",
+	"EzzZygisk",
 	"zygisk-sh",
 ];
 
@@ -195,7 +195,7 @@ export class Cli {
 			`read=${readLimit}`,
 			"for f in /data/adb/ksu/log/logcat.log /data/adb/ksu/log/logcat.old.log; do",
 			'  [ -r "$f" ] || continue',
-			'  tail -n "$read" "$f" 2>/dev/null | grep -E "zygisk-core64|zygisk-core32|zygiskd64|zygiskd32|zygisk-ptrace|OnyxZygisk|zygisk-sh" | tail -n "$n"',
+			'  tail -n "$read" "$f" 2>/dev/null | grep -E "zygisk-core64|zygisk-core32|zygiskd64|zygiskd32|zygisk-ptrace|EzzZygisk|zygisk-sh" | tail -n "$n"',
 			"  exit 0",
 			"done",
 			":",
@@ -243,7 +243,7 @@ export class Cli {
 		// Apply immediately through the bundled daemon CLI. It performs the
 		// staged -> active transaction, runs module lifecycle scripts, then
 		// reboots the device once so the module loads at the fresh
-		// system_server fork. Both ABIs are tried, including a staged OnyxZygisk
+		// system_server fork. Both ABIs are tried, including a staged EzzZygisk
 		// update whose binary may not have moved into the active directory yet.
 		const apply = [
 			'bin=""',
@@ -259,7 +259,7 @@ export class Cli {
 				"; do",
 			'  [ -x "$b" ] && { bin="$b"; break; }',
 			"done",
-			'[ -n "$bin" ] || { echo "OnyxZygisk daemon binary not found"; exit 127; }',
+			'[ -n "$bin" ] || { echo "EzzZygisk daemon binary not found"; exit 127; }',
 			`"$bin" hotplug ${shellQuote(id)} --workdir ${shellQuote(WORKDIR)}`,
 		].join("\n");
 		await this.#runChecked(apply, "apply hot-plug module");

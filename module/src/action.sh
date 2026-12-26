@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # ==============================================================================
-# OnyxZygisk · Module action
+# Ezz Zygisk · Module action
 #
 # Presents the installed metadata and live monitor state as a compact status
 # card. The monitor file intentionally contains both `key=value` metadata and
@@ -19,7 +19,7 @@ print_row() {
   printf '│  %-10s %s\n' "$1" "$2"
 }
 
-printf '\n╭─ 🧬 OnyxZygisk · Runtime Overview\n'
+printf '\n╭─ 🧬 Ezz Zygisk · Runtime Overview\n'
 printf '├─ Module\n'
 print_row "Name" "$(read_prop name)"
 print_row "Version" "$(read_prop version)"
@@ -38,16 +38,16 @@ else
 fi
 
 printf '├─ Log\n'
-if [ -s "@WORK_DIRECTORY@/onyxzygisk.log" ]; then
-  print_row "File" "@WORK_DIRECTORY@/onyxzygisk.log"
-  tail -n 12 "@WORK_DIRECTORY@/onyxzygisk.log" | sed 's/^/│  /'
+if [ -s "@WORK_DIRECTORY@/ezzzygisk.log" ]; then
+  print_row "File" "@WORK_DIRECTORY@/ezzzygisk.log"
+  tail -n 12 "@WORK_DIRECTORY@/ezzzygisk.log" | sed 's/^/│  /'
 else
   print_row "File" "no log yet - reboot once with the module enabled"
 fi
 
 printf '├─ WebUI\n'
 print_row "WebUI" "Open from your root manager or MMRL"
-print_row "Path" "/data/adb/modules/onyxzygisk/webroot"
+print_row "Path" "/data/adb/modules/ezzzygisk/webroot"
 printf '╰─ No network port required\n\n'
 
 if [ -z "$MMRL" ] && { [ -n "$KSU" ] || [ -n "$APATCH" ]; }; then

@@ -1,6 +1,6 @@
 // src/fn.rs
 
-//! FN (Functional Node) module support for the OnyxZygisk daemon.
+//! FN (Functional Node) module support for the EzzZygisk daemon.
 //!
 //! FN nodes are declarative, scoped, hot-swappable units of functionality that
 //! live under `<work-dir>/fn/<node-id>/`. This module scans and validates the
@@ -537,7 +537,7 @@ fn run_script_logged(node: &FnNode, script: PathBuf, node_dir: PathBuf) {
         .arg(&script)
         .current_dir(&node_dir)
         .env("MODDIR", &node_dir)
-        .env("ONYX_FN_DAEMON", "1")
+        .env("EZZ_FN_DAEMON", "1")
         .output();
     match output {
         Ok(output) => {

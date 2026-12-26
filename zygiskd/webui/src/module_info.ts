@@ -6,7 +6,7 @@
  * public/config.json. Those files are consumed by the host and by the
  * packaging script, so this constant is the copy the WebUI itself renders.
  */
-export const MODULE_NAME = "OnyxZygisk";
+export const MODULE_NAME = "Ezz Zygisk";
 
 /**
  * The module authors, in credit order.
@@ -18,4 +18,4 @@ export const MODULE_NAME = "OnyxZygisk";
 export const MODULE_AUTHORS = ["Sai", "Matsuzaka Yuki"] as const;
 
 /** Where the daemon keeps its runtime state. Mirrors docs/WEBUI.md. */
-export const WORKDIR = "/data/adb/onyxzygisk";
+export const WORKDIR = "/data/adb/ezzzygisk";
