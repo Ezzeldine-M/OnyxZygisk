@@ -1,0 +1,214 @@
+name: Build and publish the module zip
+
+# Builds the flashable Magisk/KernelSU/APatch module zip for this fork, attaches
+# it to a GitHub release tagged v<version>, and rewrites update.json so the
+# Magisk app offers that release as an update. Start it from the Actions tab
+# ("Run workflow") and give it the version to publish.
+#
+# There is deliberately no push trigger: every run publishes a release, so it
+# has to be a deliberate act with an explicit version.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 1.0 or 1.0.1"
+        required: true
+        default: "1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and verify the module zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          # The zip name carries the short commit hash.
+          fetch-depth: 0
+
+      - name: Resolve the version
+        id: ver
+        run: |
+          set -eu
+          V="${{ inputs.version }}"
+          if ! printf '%s' "$V" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; then
+            echo "version '$V' is not MAJOR[.MINOR[.PATCH]]"
+            exit 1
+          fi
+          IFS=. read -r MAJ MIN PAT <<< "$V"
+          MAJ=${MAJ:-0}; MIN=${MIN:-0}; PAT=${PAT:-0}
+          VC=$((MAJ * 10000 + MIN * 100 + PAT))
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$VC" >> "$GITHUB_OUTPUT"
+          echo "version=$V versionCode=$VC"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v4
+      - name: Install Android toolchain
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: 1.85.0
+          target: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --version 3.5.4 --locked
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: zygiskd/webui/pnpm-lock.yaml
+
+      - name: Build release module
+        env:
+          RUSTFLAGS: ""
+        run: >
+          bash ./gradlew :module:zipRelease
+          -PverName="${{ steps.ver.outputs.name }}"
+          -PverCode="${{ steps.ver.outputs.code }}"
+          --no-daemon --console=plain
+
+      - name: Verify the zip without a device
+        run: |
+          set -eu
+          zip=$(ls module/build/outputs/release/*.zip | head -n1)
+          size=$(stat -c %s "$zip")
+          sum=$(sha256sum "$zip" | cut -d' ' -f1)
+          {
+            echo "### Module zip"
+            echo ""
+            echo "| field | value |"
+            echo "| --- | --- |"
+            echo "| file | \`$(basename "$zip")\` |"
+            echo "| bytes | $size |"
+            echo "| sha256 | \`$sum\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "== zip =="
+          stat -c 'name=%n size=%s bytes' "$zip"
+          echo "$sum  $zip"
+
+          echo "== contents =="
+          unzip -l "$zip"
+
+          work=$(mktemp -d)
+          unzip -q "$zip" -d "$work"
+
+          echo "== module.prop =="
+          cat "$work/module.prop"
+
+          echo "== webroot =="
+          test -f "$work/webroot/index.html"
+          ls "$work/webroot/assets" | grep -q '^index-.*\.js$'
+          echo "webroot/index.html and the index bundle are present"
+
+          echo "== every shell script must parse =="
+          fail=0
+          for f in $(cd "$work" && find . -name '*.sh' -o -name update-binary | sed 's|^\./||' | sort); do
+            if sh -n "$work/$f"; then echo "sh -n OK: $f"; else echo "sh -n FAILED: $f"; fail=1; fi
+          done
+          test "$fail" = 0
+
+          echo "== binaries: ABI must match their directory =="
+          python3 - "$work" <<'PYEOF'
+          import struct, sys, pathlib
+          root = pathlib.Path(sys.argv[1])
+          expect = {"arm64-v8a": 0xB7, "armeabi-v7a": 0x28, "x86": 0x03, "x86_64": 0x3E}
+          bad = []
+          for p in sorted(list(root.glob("bin/*/*")) + list(root.glob("lib/*/*"))):
+              if p.suffix == ".sha256":
+                  continue
+              head = p.open("rb").read(20)
+              if head[:4] != b"\x7fELF":
+                  bad.append(f"{p}: not an ELF file")
+                  continue
+              machine = struct.unpack("<H", head[18:20])[0]
+              dirname = p.parent.name
+              ok = expect.get(dirname) == machine
+              print(f"{p.relative_to(root)}: machine={hex(machine)} size={p.stat().st_size} dir={dirname} ok={ok}")
+              if not ok:
+                  bad.append(f"{p}: machine {hex(machine)} does not match directory {dirname}")
+          if bad:
+              print("ABI problems:")
+              print("\n".join(bad))
+              sys.exit(1)
+          PYEOF
+
+          echo "== the startup chain must not assume KernelSU =="
+          if grep -nE 'ksud|/data/adb/ksu|KSU_KERNEL_VER_CODE' \
+              "$work/post-fs-data.sh" "$work/service.sh" "$work/zygisk-init.sh" "$work/late-load.sh"; then
+            echo "KernelSU-only path in the startup chain"
+            exit 1
+          fi
+          echo "clean"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ezzzygisk-magisk-fix
+          path: module/build/outputs/release/*.zip
+          if-no-files-found: error
+
+      - name: Publish the release and the update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.name }}
+          VC: ${{ steps.ver.outputs.code }}
+        run: |
+          set -eu
+          zip=$(ls module/build/outputs/release/*.zip | head -n1)
+          asset=$(basename "$zip")
+          tag="v$V"
+
+          notes=$(mktemp)
+          awk -v v="$V" '
+            $0 ~ "^## v?" v "([ ]|$)" {on=1; next}
+            on && /^## / {exit}
+            on {print}
+          ' module/changelog.md > "$notes"
+          if [ ! -s "$notes" ]; then
+            printf 'Release %s.\n' "$tag" > "$notes"
+          fi
+
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --title "$tag" --notes-file "$notes"
+          gh release upload "$tag" "$zip" --clobber
+
+          python3 - "$V" "$VC" "$GITHUB_REPOSITORY" "$tag" "$asset" <<'PY'
+          import json, sys
+          version, code, repo, tag, asset = sys.argv[1:6]
+          data = {
+              "version": version,
+              "versionCode": int(code),
+              "zipUrl": f"https://github.com/{repo}/releases/download/{tag}/{asset}",
+              "changelog": f"https://raw.githubusercontent.com/{repo}/master/module/changelog.md",
+          }
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+          PY
+
+          echo "== update.json =="
+          cat update.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          if git diff --cached --quiet; then
+            echo "update.json already points at $V ($VC)"
+          else
+            git commit -m "chore(update): $tag, versionCode $VC [skip ci]"
+            # actions/checkout leaves a detached HEAD, so push the commit by ref.
+            git push origin HEAD:master
+          fi
