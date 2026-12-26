@@ -19,7 +19,7 @@ if [ "$BOOTMODE" ] && [ "$APATCH" ]; then
   if [ "$(which magisk)" ]; then
     ui_print "*********************************************************"
     ui_print "! Multiple root implementation is NOT supported!"
-    ui_print "! Please uninstall Magisk before installing OnyxZygisk"
+    ui_print "! Please uninstall Magisk before installing Ezz Zygisk"
     abort    "*********************************************************"
   fi
 elif [ "$BOOTMODE" ] && [ "$KSU" ]; then
@@ -45,7 +45,7 @@ elif [ "$BOOTMODE" ] && [ "$KSU" ]; then
   if [ "$(which magisk)" ]; then
     ui_print "*********************************************************"
     ui_print "! Multiple root implementation is NOT supported!"
-    ui_print "! Please uninstall Magisk before installing OnyxZygisk"
+    ui_print "! Please uninstall Magisk before installing Ezz Zygisk"
     abort    "*********************************************************"
   fi
 elif [ "$BOOTMODE" ] && [ "$MAGISK_VER_CODE" ]; then
@@ -64,22 +64,22 @@ else
 fi
 
 VERSION=$(grep_prop version "${TMPDIR}/module.prop")
-ui_print "- Installing OnyxZygisk $VERSION"
+ui_print "- Installing Ezz Zygisk $VERSION"
 
 # Installing/updating the module is an explicit request to retry injection.
 # Clear a previously latched boot-loop recovery state; otherwise the new
 # binary is installed successfully but its monitor exits before doing any
 # work, which looks exactly like a broken hot-plug switch.  Preserve the
 # user's hotplug/ and mount-mode preferences.
-ONYX_WORKDIR=/data/adb/onyxzygisk
-if [ -f "$ONYX_WORKDIR/injection_disabled" ]; then
+EZZ_WORKDIR=/data/adb/ezzzygisk
+if [ -f "$EZZ_WORKDIR/injection_disabled" ]; then
   ui_print "- Clearing stale boot-loop fail-safe latch"
 fi
-rm -f "$ONYX_WORKDIR/injection_disabled" \
-  "$ONYX_WORKDIR/boot_fail_count" \
-  "$ONYX_WORKDIR/boot_fail_boot_id" \
-  "$ONYX_WORKDIR/hotplug_restart_guard" \
-  "$ONYX_WORKDIR"/hotplug_activated/*.restarted
+rm -f "$EZZ_WORKDIR/injection_disabled" \
+  "$EZZ_WORKDIR/boot_fail_count" \
+  "$EZZ_WORKDIR/boot_fail_boot_id" \
+  "$EZZ_WORKDIR/hotplug_restart_guard" \
+  "$EZZ_WORKDIR"/hotplug_activated/*.restarted
 
 # check android
 if [ "$API" -lt 26 ]; then

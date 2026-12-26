@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # ==============================================================================
-# OnyxZygisk · post-fs-data stage
+# EzzZygisk · post-fs-data stage
 #
 # Starts the runtime and mirrors the lifecycle scripts of classic Zygisk
 # modules when Magisk's built-in Zygisk is not driving them.
@@ -13,29 +13,29 @@
 # ==============================================================================
 
 MODDIR=${0%/*}
-ONYX_DIR=@WORK_DIRECTORY@
-ONYX_LOG="$ONYX_DIR/onyxzygisk.log"
-ONYX_TAG=OnyxZygisk
-ONYX_STAGE=post-fs-data
+EZZ_DIR=@WORK_DIRECTORY@
+EZZ_LOG="$EZZ_DIR/ezzzygisk.log"
+EZZ_TAG=EzzZygisk
+EZZ_STAGE=post-fs-data
 
-mkdir -p "$ONYX_DIR" 2>/dev/null
+mkdir -p "$EZZ_DIR" 2>/dev/null
 # One rotation per boot keeps the file small enough to read in the WebUI.
-if [ -f "$ONYX_LOG" ]; then
-  _size=$(wc -c < "$ONYX_LOG" 2>/dev/null | tr -d " ")
+if [ -f "$EZZ_LOG" ]; then
+  _size=$(wc -c < "$EZZ_LOG" 2>/dev/null | tr -d " ")
   case "$_size" in ''|*[!0-9]*) _size=0 ;; esac
-  [ "$_size" -gt 262144 ] && mv -f "$ONYX_LOG" "$ONYX_LOG.1" 2>/dev/null
+  [ "$_size" -gt 262144 ] && mv -f "$EZZ_LOG" "$EZZ_LOG.1" 2>/dev/null
 fi
 
-onyx_log() {
-  _line="$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null) [$ONYX_STAGE] $*"
-  log -p i -t "$ONYX_TAG" "$*" 2>/dev/null
-  printf '%s\n' "$_line" >> "$ONYX_LOG" 2>/dev/null
+ezz_log() {
+  _line="$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null) [$EZZ_STAGE] $*"
+  log -p i -t "$EZZ_TAG" "$*" 2>/dev/null
+  printf '%s\n' "$_line" >> "$EZZ_LOG" 2>/dev/null
 }
 
-onyx_log "---- boot: post-fs-data start (pid $$) ----"
-onyx_log "module dir: $MODDIR"
-onyx_log "env: ZYGISK_ENABLED=${ZYGISK_ENABLED:-<unset>} MAGISK_VER_CODE=${MAGISK_VER_CODE:-<unset>} KSU=${KSU:-<unset>} APATCH=${APATCH:-<unset>} API=${API:-<unset>} ARCH=${ARCH:-<unset>}"
-onyx_log "cwd: $(pwd 2>/dev/null) · magisk: $(command -v magisk 2>/dev/null || echo '<not in PATH>')"
+ezz_log "---- boot: post-fs-data start (pid $$) ----"
+ezz_log "module dir: $MODDIR"
+ezz_log "env: ZYGISK_ENABLED=${ZYGISK_ENABLED:-<unset>} MAGISK_VER_CODE=${MAGISK_VER_CODE:-<unset>} KSU=${KSU:-<unset>} APATCH=${APATCH:-<unset>} API=${API:-<unset>} ARCH=${ARCH:-<unset>}"
+ezz_log "cwd: $(pwd 2>/dev/null) · magisk: $(command -v magisk 2>/dev/null || echo '<not in PATH>')"
 
 # Magisk drives zygote itself when its built-in Zygisk is enabled, and then
 # exports ZYGISK_ENABLED=1 to module scripts (native/src/core/scripting.cpp).
@@ -43,7 +43,7 @@ onyx_log "cwd: $(pwd 2>/dev/null) · magisk: $(command -v magisk 2>/dev/null || 
 # down. Test the value rather than mere non-emptiness: a stray "0" or "false"
 # in the environment must not be able to switch the whole module off silently.
 if [ "$ZYGISK_ENABLED" = "1" ]; then
-  onyx_log "built-in Zygisk is enabled (ZYGISK_ENABLED=1): standing down, Magisk already drives zygote"
+  ezz_log "built-in Zygisk is enabled (ZYGISK_ENABLED=1): standing down, Magisk already drives zygote"
   exit 0
 fi
 
@@ -64,36 +64,36 @@ if [ -z "$KSU" ] && [ -z "$APATCH" ] && [ -f "$MODDIR/sepolicy.rule" ]; then
   _magiskpolicy=$(command -v magiskpolicy 2>/dev/null)
   [ -n "$_magiskpolicy" ] || _magiskpolicy=/data/adb/magisk/magiskpolicy
   if [ -x "$_magiskpolicy" ]; then
-    if "$_magiskpolicy" --live --apply "$MODDIR/sepolicy.rule" >>"$ONYX_LOG" 2>&1; then
-      onyx_log "applied sepolicy.rule to the live policy"
+    if "$_magiskpolicy" --live --apply "$MODDIR/sepolicy.rule" >>"$EZZ_LOG" 2>&1; then
+      ezz_log "applied sepolicy.rule to the live policy"
     else
-      onyx_log "WARN: magiskpolicy --live --apply sepolicy.rule failed; the injection will not be able to read its library"
+      ezz_log "WARN: magiskpolicy --live --apply sepolicy.rule failed; the injection will not be able to read its library"
     fi
   else
-    onyx_log "WARN: magiskpolicy not found; cannot apply sepolicy.rule"
+    ezz_log "WARN: magiskpolicy not found; cannot apply sepolicy.rule"
   fi
 else
-  onyx_log "sepolicy.rule left to the root manager (KSU=${KSU:-<unset>} APATCH=${APATCH:-<unset>})"
+  ezz_log "sepolicy.rule left to the root manager (KSU=${KSU:-<unset>} APATCH=${APATCH:-<unset>})"
 fi
 
-cd "$MODDIR" 2>/dev/null || onyx_log "WARN: cannot cd to $MODDIR"
+cd "$MODDIR" 2>/dev/null || ezz_log "WARN: cannot cd to $MODDIR"
 
 if [ "$(command -v magisk 2>/dev/null)" ]; then
   for file in ../*; do
     if [ -d "$file" ] && [ -d "$file/zygisk" ] && ! [ -f "$file/disable" ]; then
       if [ -f "$file/post-fs-data.sh" ]; then
         cd "$file"
-        onyx_log "mirroring post-fs-data.sh of $(basename "$file")"
-        sh "$(realpath ./post-fs-data.sh)" >>"$ONYX_LOG" 2>&1
+        ezz_log "mirroring post-fs-data.sh of $(basename "$file")"
+        sh "$(realpath ./post-fs-data.sh)" >>"$EZZ_LOG" 2>&1
         cd "$MODDIR"
       fi
     fi
   done
 else
-  onyx_log "no 'magisk' in PATH: skipping the classic-module post-fs-data mirror"
+  ezz_log "no 'magisk' in PATH: skipping the classic-module post-fs-data mirror"
 fi
 
-onyx_log "entering the shared bootstrap (zygisk-init.sh)"
+ezz_log "entering the shared bootstrap (zygisk-init.sh)"
 
 # Enter the shared bootstrap used by both normal and late-load startup.
 . "$MODDIR/zygisk-init.sh"
