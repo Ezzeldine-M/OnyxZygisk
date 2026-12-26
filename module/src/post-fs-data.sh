@@ -47,6 +47,35 @@ if [ "$ZYGISK_ENABLED" = "1" ]; then
   exit 0
 fi
 
+# ── SELinux policy ────────────────────────────────────────────────────────────
+# Magisk 31.x no longer applies a module's own sepolicy.rule. magiskinit reads
+# only /data/adb/preinit/sepolicy.rule, at pre-init, and nothing in magiskd
+# loads per-module rules any more, so without this the rules in sepolicy.rule
+# never reach the policy. Zygote is then unable to traverse /data/adb (AOSP
+# labels it adb_data_file and grants zygote no search there), the injected
+# loader cannot open its own library, and the injection dies with EACCES on
+# openat while every other part of the startup looks healthy.
+#
+# This has to run before the monitor starts: the monitor is what kills the
+# stale zygote and catches the fresh one, so the policy must already be loaded
+# when that fresh zygote is created. KernelSU and APatch managers apply a
+# module's sepolicy.rule themselves, which is why this is Magisk only.
+if [ -z "$KSU" ] && [ -z "$APATCH" ] && [ -f "$MODDIR/sepolicy.rule" ]; then
+  _magiskpolicy=$(command -v magiskpolicy 2>/dev/null)
+  [ -n "$_magiskpolicy" ] || _magiskpolicy=/data/adb/magisk/magiskpolicy
+  if [ -x "$_magiskpolicy" ]; then
+    if "$_magiskpolicy" --live --apply "$MODDIR/sepolicy.rule" >>"$ONYX_LOG" 2>&1; then
+      onyx_log "applied sepolicy.rule to the live policy"
+    else
+      onyx_log "WARN: magiskpolicy --live --apply sepolicy.rule failed; the injection will not be able to read its library"
+    fi
+  else
+    onyx_log "WARN: magiskpolicy not found; cannot apply sepolicy.rule"
+  fi
+else
+  onyx_log "sepolicy.rule left to the root manager (KSU=${KSU:-<unset>} APATCH=${APATCH:-<unset>})"
+fi
+
 cd "$MODDIR" 2>/dev/null || onyx_log "WARN: cannot cd to $MODDIR"
 
 if [ "$(command -v magisk 2>/dev/null)" ]; then
