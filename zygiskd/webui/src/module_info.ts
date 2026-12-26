@@ -6,7 +6,7 @@
  * public/config.json. Those files are consumed by the host and by the
  * packaging script, so this constant is the copy the WebUI itself renders.
  */
-export const MODULE_NAME = "Ezz Zygisk";
+export const MODULE_NAME = "Ezzeldine Zygisk";
 
 /**
  * The module authors, in credit order.
