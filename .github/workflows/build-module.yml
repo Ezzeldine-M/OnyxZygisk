@@ -209,5 +209,6 @@ jobs:
             echo "update.json already points at $V ($VC)"
           else
             git commit -m "chore(update): $tag, versionCode $VC [skip ci]"
-            git push
+            # actions/checkout leaves a detached HEAD, so push the commit by ref.
+            git push origin HEAD:master
           fi
